@@ -96,10 +96,16 @@ class Profile:
     def load(cls, path: str | Path) -> "Profile":
         """Нет файла — новый профиль. Повреждённый файл — ProfileError (не перезаписываем)."""
         path = Path(path)
-        if not path.exists():
-            return cls()
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+            text = path.read_text(encoding="utf-8")
+        except FileNotFoundError as exc:
+            if path.is_symlink():
+                raise ProfileError(f"не удалось прочитать {path}: {exc}") from exc
+            return cls()
+        except (OSError, UnicodeDecodeError) as exc:
+            raise ProfileError(f"не удалось прочитать {path}: {exc}") from exc
+        try:
+            data = json.loads(text)
+        except (ValueError, RecursionError) as exc:
             raise ProfileError(f"не удалось прочитать {path}: {exc}") from exc
         return cls.from_json(data)
