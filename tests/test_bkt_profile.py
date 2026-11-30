@@ -188,3 +188,21 @@ class ProfileTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ProfileReadFailureTests(unittest.TestCase):
+    def test_dangling_link_is_preserved(self):
+        import tempfile
+        from pathlib import Path
+
+        from mathtutor.profile import Profile, ProfileError
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "profile.json"
+            try:
+                path.symlink_to(Path(folder) / "absent.json")
+            except (OSError, NotImplementedError):
+                self.skipTest("Symbolic links unavailable")
+            with self.assertRaises(ProfileError):
+                Profile.load(path)
+            self.assertTrue(path.is_symlink())
